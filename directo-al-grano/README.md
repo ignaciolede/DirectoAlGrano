@@ -7,6 +7,7 @@ HTML, CSS y JS sin build. Dependencias por CDN con hash SRI: Leaflet para el map
 
 1. Creá un proyecto en [supabase.com](https://supabase.com).
 2. En **SQL Editor**, pegá y corré `supabase/schema.sql`. Crea las tablas `cafes`, `visits` y `wishlist` con Row Level Security: cada usuario ve y toca solo lo suyo.
+   Para notas con decimales (8,75) corré `supabase/decimales.sql` (si las tablas son de antes).
    Después corré `supabase/comunidad.sql`: activa Personas y el ranking Global (perfil con @usuario único y funciones que comparten solo nombre de cafetería, ubicación y notas; nunca mails ni textos de reviews).
    Opcional, para pegar links cortos de Google Maps (`maps.app.goo.gl`): en **Edge Functions → Deploy a new function → Via Editor**, creá una función llamada `maps-link`, pegá `supabase/functions/maps-link/index.ts` y tocá Deploy (o `supabase functions deploy maps-link` con la CLI). Es gratis: solo sigue el redirect del link, y solo a dominios de Google.
 

@@ -11,7 +11,7 @@
     });
   }
   function ic(name) { return '<span class="dag-icon">' + DAG.icon(name) + '</span>'; }
-  function r1(n) { return Math.round(n * 10) / 10; }
+  function r1(n) { return Math.round(n * 100) / 100; } // notas con hasta dos decimales (8,75)
   function num(n) { return DAG.format(r1(n)); }
   function badge(n, mod) {
     return '<span class="dag-score ' + (mod || '') + '" data-band="' + DAG.band(r1(n)) + '">' + num(n) + '</span>';
@@ -599,8 +599,41 @@
   }
   function pickerScale(selected, label) {
     var h = '<div class="dag-picker__scale" role="group" aria-label="' + label + '">';
-    for (var i = 1; i <= 10; i++) h += '<button type="button" class="dag-picker__opt" aria-pressed="' + (i === selected) + '" data-filled="' + (selected && i < selected) + '">' + i + '</button>';
+    var whole = Math.floor(selected || 0);
+    for (var i = 1; i <= 10; i++) h += '<button type="button" class="dag-picker__opt" aria-pressed="' + (i === whole) + '" data-filled="' + (i < whole) + '">' + i + '</button>';
     return h + '</div>';
+  }
+  // Nota de 1 a 10 con hasta dos decimales: los botones eligen el entero y el campo acepta 8,75 (o 8.75).
+  function parseScore(s) {
+    s = String(s == null ? '' : s).trim().replace(',', '.');
+    if (!/^\d{1,2}(\.\d{0,2})?$/.test(s)) return null;
+    var n = Math.round(Number(s) * 100) / 100;
+    return n >= 1 && n <= 10 ? n : null;
+  }
+  function scoreInputHtml(id, value, label, small) {
+    return '<input class="app-score-input' + (small ? ' app-score-input--sm' : '') + '" id="' + id + '" inputmode="decimal" autocomplete="off" enterkeyhint="done"' +
+      ' placeholder="–" maxlength="5" aria-label="' + label + ', del 1 al 10, hasta dos decimales" value="' + (value ? num(value) : '') + '">';
+  }
+  // Devuelve { value(): número o null, filled(): si escribieron algo }
+  function wireScore(picker, input, bandEl, onChange) {
+    var opts = picker.querySelectorAll('.dag-picker__opt');
+    function paint() {
+      var n = parseScore(input.value), whole = n == null ? 0 : Math.floor(n);
+      opts.forEach(function (o) { var k = Number(o.textContent); o.setAttribute('aria-pressed', String(k === whole)); o.setAttribute('data-filled', String(k < whole)); });
+      if (bandEl) { bandEl.hidden = n == null; if (n != null) { bandEl.setAttribute('data-band', DAG.band(n)); bandEl.textContent = DAG.bandWord(n); } }
+      input.setAttribute('aria-invalid', String(!!input.value.trim() && n == null));
+      if (onChange) onChange(n);
+    }
+    // el listener del botón (bundle.js) corre antes que este: acá queda la última palabra
+    picker.addEventListener('click', function (e) {
+      var o = e.target.closest('.dag-picker__opt'); if (!o) return;
+      input.value = o.textContent.trim(); paint();
+    });
+    input.addEventListener('input', paint);
+    input.addEventListener('blur', function () { var n = parseScore(input.value); if (n != null) input.value = num(n); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } });
+    paint();
+    return { value: function () { return parseScore(input.value); }, filled: function () { return !!input.value.trim(); } };
   }
   function beans(value, name) {
     var h = '<div class="dag-beans" role="group" aria-label="' + esc(name) + ', de 1 a 5 granos">';
@@ -881,9 +914,10 @@
       '<div class="dag-section"><label class="dag-field"><span class="dag-label">Fecha</span><input class="dag-input" type="date" id="rv-date" value="' + esc(v.date || S.today()) + '" max="' + S.today() + '"></label></div>' +
       // 4. puntuación
       '<div class="dag-section" id="rv-score-sec"><p class="dag-label">Puntuación</p><div class="dag-picker" id="rv-score"><div class="dag-picker__readout">' +
-      '<span class="dag-picker__value">' + (v.score || '–') + '</span><span class="dag-picker__of">/10</span>' +
-      (v.score ? '<span class="dag-band-word" data-band-of="' + v.score + '"></span>' : '<span class="dag-band-word" data-band-of="0" hidden></span>') + '</div>' +
-      pickerScale(v.score, 'Nota del 1 al 10') + '</div><p class="app-error" id="rv-score-err" hidden>Falta la nota.</p></div>' +
+      scoreInputHtml('rv-score-in', v.score, 'Nota') + '<span class="dag-picker__of">/10</span>' +
+      '<span class="dag-band-word app-score-band" hidden></span></div>' +
+      pickerScale(v.score, 'Nota del 1 al 10') + '</div><p class="app-hint">Tocá un número y, si querés, ajustalo con decimales: 8,75.</p>' +
+      '<p class="app-error" id="rv-score-err" hidden>Falta la nota.</p></div>' +
       // 5. aspectos
       '<div class="dag-section"><p class="dag-label">Aspectos <span class="app-label-opt">· opcional</span></p><div class="dag-card" style="padding:0 16px"><div class="dag-aspects">' +
       S.ASPECTS.map(function (a) {
@@ -900,7 +934,8 @@
       '<div class="dag-section"><div class="dag-card dag-food" data-open="' + !!food + '"><div class="dag-food__toggle">' + ic('food') +
       '<span class="dag-food__q" id="rv-food-q">¿Comiste algo?</span><button type="button" class="dag-switch" role="switch" aria-checked="' + !!food + '" aria-labelledby="rv-food-q"></button></div>' +
       '<div class="dag-food__body"><label class="dag-field"><span class="app-field-label">¿Qué comiste?</span><input class="dag-input" id="rv-food-name" placeholder="Medialuna, tostado, budín…" value="' + esc(food ? food.name : '') + '"></label>' +
-      '<div class="dag-field"><span class="app-field-label">Nota de la comida</span><div class="dag-picker dag-picker--compact" id="rv-food-score">' + pickerScale(food ? food.score : 0, 'Nota de la comida del 1 al 10') + '</div></div>' +
+      '<div class="dag-field"><span class="app-field-label app-score-row">Nota de la comida<span class="app-score-mini">' + scoreInputHtml('rv-food-score-in', food ? food.score : 0, 'Nota de la comida', true) + '<span class="dag-muted">/10</span></span></span>' +
+      '<div class="dag-picker dag-picker--compact" id="rv-food-score">' + pickerScale(food ? food.score : 0, 'Nota de la comida del 1 al 10') + '</div></div>' +
       '<label class="dag-field"><span class="app-field-label">Comentario</span><input class="dag-input" id="rv-food-text" placeholder="Opcional" value="' + esc(food ? food.text : '') + '"></label></div></div></div>' +
 
       (edit ? '<button type="button" class="dag-btn dag-btn--ghost app-btn-danger-ghost" id="rv-delete">Borrar esta visita</button>' : '') +
@@ -1022,11 +1057,9 @@
 
     // --- nota ---
     var scorePicker = form.querySelector('#rv-score');
-    scorePicker.addEventListener('click', function (e) {
-      if (!e.target.closest('.dag-picker__opt')) return;
-      var w = scorePicker.querySelector('.dag-band-word'); w.hidden = false;
-      form.querySelector('#rv-score-err').hidden = true;
-    });
+    var scoreErr = form.querySelector('#rv-score-err');
+    var mainScore = wireScore(scorePicker, form.querySelector('#rv-score-in'), scorePicker.querySelector('.app-score-band'), function (n) { if (n != null) scoreErr.hidden = true; });
+    var foodScore = wireScore(form.querySelector('#rv-food-score'), form.querySelector('#rv-food-score-in'), null);
 
     // --- granos: tocar el último encendido lo apaga todo ---
     form.querySelectorAll('.dag-beans').forEach(function (g) {
@@ -1066,13 +1099,19 @@
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var sel = scorePicker.querySelector('.dag-picker__opt[aria-pressed="true"]');
-      var score = sel ? Number(sel.textContent) : null;
+      var score = mainScore.value();
       var nameErr = form.querySelector('#rv-name-err');
       var firstErr = null;
       if (!st.cafeId && !st.name.trim()) { nameErr.hidden = false; firstErr = form.querySelector('#rv-name') || form.querySelector('#rv-been-q'); }
       else if (nameErr) nameErr.hidden = true;
-      if (!score) { form.querySelector('#rv-score-err').hidden = false; firstErr = firstErr || form.querySelector('#rv-score-sec'); }
+      if (!score) {
+        scoreErr.textContent = mainScore.filled() ? 'La nota va de 1 a 10, con hasta dos decimales (8,75).' : 'Falta la nota.';
+        scoreErr.hidden = false; firstErr = firstErr || form.querySelector('#rv-score-sec');
+      }
+      var foodBox = form.querySelector('#rv-food-score');
+      if (!firstErr && form.querySelector('.dag-switch').getAttribute('aria-checked') === 'true' && foodScore.filled() && foodScore.value() == null) {
+        toast('La nota de los extras va de 1 a 10, con hasta dos decimales.'); firstErr = foodBox;
+      }
       if (firstErr) {
         firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
         if (firstErr.focus && firstErr.tagName === 'INPUT') firstErr.focus({ preventScroll: true });
@@ -1086,10 +1125,10 @@
       });
       function chip(g) { var c = form.querySelector('[data-group="' + g + '"] .dag-chip[aria-pressed="true"]'); return c ? c.textContent : ''; }
       var foodOn = form.querySelector('.dag-switch').getAttribute('aria-checked') === 'true';
-      var fSel = form.querySelector('#rv-food-score .dag-picker__opt[aria-pressed="true"]');
+
       var foodData = foodOn ? {
         name: form.querySelector('#rv-food-name').value.trim(),
-        score: fSel ? Number(fSel.textContent) : null,
+        score: foodScore.value(),
         text: form.querySelector('#rv-food-text').value.trim()
       } : null;
       if (foodData && !foodData.name && !foodData.score && !foodData.text) foodData = null;

@@ -20,7 +20,7 @@ create table if not exists public.visits (
   user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
   id         text not null,
   cafe_id    text not null,
-  score      smallint not null check (score between 1 and 10),
+  score      numeric(4,2) not null check (score between 1 and 10), -- hasta dos decimales (8,75)
   visited_on date not null,
   drink      text,
   origin     text,

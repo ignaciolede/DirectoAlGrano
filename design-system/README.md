@@ -36,14 +36,14 @@ Cada nota 1–10 cae en una banda. La banda **siempre** se muestra con su palabr
 
 La review se arma de arriba hacia abajo, en este orden:
 
-1. **Nota general 1–10** (obligatoria) — ScorePicker. Es lo que ordena el Ranking.
+1. **Nota general 1–10, con hasta dos decimales** (8,75; obligatoria) — ScorePicker: los botones eligen el entero y el número se ajusta escribiendo. Es lo que ordena el Ranking.
 2. **Aspectos en granos 1–5** (opcionales) — AspectRating: Café, Lugar, Atención, Precio/calidad, Para trabajar (wifi, enchufes, ruido). No suman a la nota: la explican.
 3. **El grano** — BeanSelector: qué tomaste (espresso, cortado, flat white, filtro…), origen (Etiopía, Colombia, Brasil, Blend, No sé), tueste (claro, medio, oscuro) y método (máquina, V60, Chemex, Aeropress, Cold brew).
 4. **La review** — texto libre, ReviewField.
 5. **¿Comiste?** — FoodReview: interruptor; si está prendido, qué comiste, nota 1–10 propia y comentario.
 6. **Ubicación** — buscador de dirección con mapa y pin.
 
-Cada vuelta a una cafetería es una **visita**: la nota del ranking es el promedio de las visitas, mostrado con una decimal (8,5).
+Cada vuelta a una cafetería es una **visita**: la nota del ranking es el promedio de las visitas, mostrado con hasta dos decimales (8,75).
 
 ## Fundamentos visuales
 
